@@ -1,0 +1,67 @@
+@import url("theme.css");
+@import url("admin.css");
+
+.author-shell{
+  min-height:100vh;display:flex
+}
+.author-sidebar{
+  width:270px;position:fixed;inset:0 auto 0 0;padding:1.25rem;
+  background:rgba(17,24,45,.92);border-right:1px solid var(--line);overflow:auto
+}
+.author-main{
+  margin-left:270px; width:calc(100% - 270px);
+  min-height:100vh; display:flex; flex-direction:column;
+}
+.author-topbar{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:1rem 1.25rem;border-bottom:1px solid var(--line);
+  background:rgba(11,16,32,.82);backdrop-filter:blur(14px)
+}
+.author-content{padding:1.25rem;flex:1}
+.author-card{
+  padding:1.15rem;border-radius:24px;
+  background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+  border:1px solid var(--line);
+}
+.blog-card{
+  height:100%;padding:1rem;border-radius:24px;
+  background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+  border:1px solid var(--line);
+}
+.blog-meta{display:flex;gap:.8rem;flex-wrap:wrap;color:var(--muted);font-size:.88rem}
+.tag-soft{
+  display:inline-flex;align-items:center;padding:.35rem .65rem;border-radius:999px;
+  background:rgba(53,199,255,.12);border:1px solid rgba(53,199,255,.16);color:#dff7ff;font-size:.76rem
+}
+.author-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.mobile-toggle{display:none}
+@media (max-width: 992px){
+  .author-sidebar{
+    transform:translateX(-100%);transition:transform .25s ease;width:290px;z-index:200
+  }
+  .author-sidebar.open{transform:translateX(0)}
+  .author-main{margin-left:0;width:100%}
+  .author-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mobile-toggle{display:inline-flex}
+}
+@media (max-width: 576px){
+  .author-grid{grid-template-columns:1fr}
+}
+
+/* ── TinyMCE dark theme integration ── */
+.tox-tinymce {
+    border: 1px solid var(--line-2) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+}
+.tox-toolbar-overlord,
+.tox-toolbar__primary {
+    background: #111927 !important;
+}
+.tox .tox-statusbar {
+    background: #111927 !important;
+    border-top: 1px solid var(--line) !important;
+}
+/* Remove the "Upgrade" branding nag */
+.tox-promotion { display: none !important; }
