@@ -1,13 +1,5 @@
 <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Background circle -->
-  <circle cx="40" cy="40" r="40" fill="#202947"/>
-
-  <!-- Head -->
-  <circle cx="40" cy="30" r="13" fill="#3a4b6e"/>
-
-  <!-- Body / shoulders -->
-  <ellipse cx="40" cy="68" rx="22" ry="16" fill="#3a4b6e"/>
-
-  <!-- Subtle accent ring -->
-  <circle cx="40" cy="40" r="38.5" stroke="rgba(124,92,255,0.25)" stroke-width="1.5"/>
+  <circle cx="40" cy="40" r="40" fill="#F1E6DA"/>
+  <circle cx="40" cy="31" r="13" fill="#D9A58A"/>
+  <path d="M14 70c4-14 14-21 26-21s22 7 26 21a39.8 39.8 0 0 1-52 0Z" fill="#D9A58A"/>
 </svg>

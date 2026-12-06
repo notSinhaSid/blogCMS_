@@ -1,83 +1,104 @@
 <?php
 require_once __DIR__ . '/../functions/init.php';
+require_once __DIR__ . '/../includes/frontend/helpers.php';
 
-// --- Validate slug param ---
-$slug = trim($_GET['slug'] ?? '');
-if (empty($slug)) {
-    header('Location: ' . BASE_URL . '/frontend/blogs.php');
-    exit;
-}
-
-// --- Models ---
 $categoryModel = new Category($conn);
 $blogModel     = new Blog($conn);
+$navCategories = $categoryModel->getAll();
 
-// --- Fetch category by slug ---
-$category = $categoryModel->findBySlug($slug);
-if (!$category) {
-    header('Location: ' . BASE_URL . '/frontend/blogs.php');
+$slug = trim($_GET['slug'] ?? '');
+
+// ---------- No slug: show all topics ----------
+if ($slug === '') {
+    $pageTitle = 'All topics';
+    require_once __DIR__ . '/../includes/frontend/header.php';
+    ?>
+    <header class="page-hero">
+        <div class="container">
+            <nav class="crumbs" aria-label="Breadcrumb">
+                <a href="<?= base_url('frontend/index.php') ?>">Home</a><i class="bi bi-chevron-right"></i><span>Topics</span>
+            </nav>
+            <h1>Explore topics</h1>
+            <p>Find stories on the subjects you care about.</p>
+        </div>
+    </header>
+    <section class="section pt-4">
+        <div class="container">
+            <?php if (empty($navCategories)): ?>
+                <div class="empty">
+                    <img src="<?= asset('images/empty-state.svg') ?>" alt="">
+                    <h2>No topics yet</h2>
+                </div>
+            <?php else: ?>
+                <div class="grid-topics">
+                    <?php foreach ($navCategories as $i => $c): ?>
+                        <a class="topic-card topic-tone-<?= $i % 6 ?>" href="<?= base_url('frontend/category.php?slug=' . urlencode($c['slug'])) ?>">
+                            <span class="topic-card-initial"><?= e(mb_strtoupper(mb_substr($c['name'], 0, 1))) ?></span>
+                            <strong><?= e($c['name']) ?></strong>
+                            <span class="meta"><?= (int)$c['post_count'] ?> <?= (int)$c['post_count'] === 1 ? 'story' : 'stories' ?></span>
+                            <i class="bi bi-arrow-up-right topic-card-arrow"></i>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+    <?php
+    require_once __DIR__ . '/../includes/frontend/footer.php';
     exit;
 }
 
-// --- Pagination ---
-$perPage     = 6;
-$currentPage = max(1, (int)($_GET['page'] ?? 1));
+// ---------- Single topic ----------
+$category = $categoryModel->findBySlug($slug);
+if (!$category) {
+    header('Location: ' . base_url('frontend/category.php'));
+    exit;
+}
+
+$perPage     = 9;
+$totalPosts  = $blogModel->countByCategorySlug($slug);
+$totalPages  = max(1, (int)ceil($totalPosts / $perPage));
+$currentPage = min(max(1, (int)($_GET['page'] ?? 1)), $totalPages);
 $offset      = ($currentPage - 1) * $perPage;
+$posts       = $blogModel->getByCategorySlug($slug, $perPage, $offset);
 
-// --- Posts in this category ---
-$posts      = $blogModel->getByCategorySlug($slug, $perPage, $offset);
-$totalPosts = $blogModel->countByCategorySlug($slug);
-$totalPages = (int) ceil($totalPosts / $perPage);
-
-$pageTitle = 'Category: ' . htmlspecialchars($category['name']);
+$pageTitle = $category['name'];
+$pageDescription = 'Stories about ' . $category['name'] . ' on BlogCMS.';
 require_once __DIR__ . '/../includes/frontend/header.php';
 ?>
 
-<section class="section-pad">
+<header class="page-hero">
     <div class="container">
-        <div class="section-head mb-4">
-            <h1 class="mb-1">Category: <?= e($category['name']) ?></h1>
-            <div class="text-muted"><?= $totalPosts ?> post<?= $totalPosts !== 1 ? 's' : '' ?> in this category.</div>
+        <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="<?= base_url('frontend/index.php') ?>">Home</a><i class="bi bi-chevron-right"></i>
+            <a href="<?= base_url('frontend/category.php') ?>">Topics</a><i class="bi bi-chevron-right"></i>
+            <span><?= e($category['name']) ?></span>
+        </nav>
+        <span class="eyebrow">Topic</span>
+        <h1><?= e($category['name']) ?></h1>
+        <p><?= $totalPosts ?> <?= $totalPosts === 1 ? 'story' : 'stories' ?> published in this topic.</p>
+        <div class="chip-row mt-3">
+            <?php foreach ($navCategories as $c): ?>
+                <a class="chip <?= $c['slug'] === $slug ? 'is-active' : '' ?>" href="<?= base_url('frontend/category.php?slug=' . urlencode($c['slug'])) ?>"><?= e($c['name']) ?></a>
+            <?php endforeach; ?>
         </div>
+    </div>
+</header>
 
+<section class="section pt-4">
+    <div class="container">
         <?php if (empty($posts)): ?>
-            <p class="text-muted">No approved posts in this category yet.</p>
-        <?php else: ?>
-            <div class="post-grid">
-                <?php foreach ($posts as $post): ?>
-                    <article class="post-card">
-                        <a href="<?= BASE_URL ?>/frontend/singleBlog.php?id=<?= $post['id'] ?>">
-                            <img
-                                src="<?= thumbnailUrl($post['thumbnail'] ?? '') ?>"
-                                alt="<?= e($post['title']) ?>"
-                                class="post-thumb mb-3"
-                                onerror="this.src='<?= asset('images/placeholder.jpg') ?>'"
-                            >
-                        </a>
-                        <div class="post-meta mb-1 text-muted small">
-                            <?= e($post['author_name']) ?> &middot;
-                            <?= date('M j, Y', strtotime($post['created_at'])) ?>
-                        </div>
-                        <h2 class="post-title mb-2">
-                            <a href="<?= BASE_URL ?>/frontend/singleBlog.php?id=<?= $post['id'] ?>">
-                                <?= e($post['title']) ?>
-                            </a>
-                        </h2>
-                        <p class="post-excerpt"><?= e($post['excerpt']) ?></p>
-                    </article>
-                <?php endforeach; ?>
+            <div class="empty">
+                <img src="<?= asset('images/empty-state.svg') ?>" alt="">
+                <h2>Nothing here yet</h2>
+                <p>No stories have been published in <?= e($category['name']) ?> so far.</p>
+                <a href="<?= base_url('frontend/blogs.php') ?>" class="btn btn-ink">Browse all stories</a>
             </div>
-
-            <?php if ($totalPages > 1): ?>
-                <nav class="pagination-wrap mt-5 d-flex justify-content-center gap-2">
-                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                        
-                            href="?slug=<?= urlencode($slug) ?>&page=<?= $i ?>"
-                            class="btn btn-sm <?= $i === $currentPage ? 'btn-primary' : 'btn-outline-secondary' ?>"
-                        ><?= $i ?></a>
-                    <?php endfor; ?>
-                </nav>
-            <?php endif; ?>
+        <?php else: ?>
+            <div class="grid-posts">
+                <?php foreach ($posts as $post) { include __DIR__ . '/../includes/frontend/post-card.php'; } ?>
+            </div>
+            <?php render_pagination($currentPage, $totalPages, ['slug' => $slug]); ?>
         <?php endif; ?>
     </div>
 </section>

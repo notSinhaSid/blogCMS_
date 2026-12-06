@@ -1,136 +1,182 @@
 <?php
 require_once __DIR__ . '/../functions/init.php';
+require_once __DIR__ . '/../includes/frontend/helpers.php';
 
-$blogObj = new Blog($conn);
+$blogObj     = new Blog($conn);
 $categoryObj = new Category($conn);
+$userObj     = new User($conn);
 
-$featuredPosts = $blogObj->getAll('approved', 6, 0);
-$categories = $categoryObj->getAll();
+$posts         = $blogObj->getAll('approved', 11, 0);
+$navCategories = $categoryObj->getAll();
+$totalPosts    = $blogObj->countByStatus('approved');
 
-$totalPosts = $blogObj->getTotalCount('approved');
-$totalCategories = count($categories);
+$lead      = $posts[0] ?? null;
+$secondary = array_slice($posts, 1, 4);
+$latest    = array_slice($posts, 5);
+
+$authors = array_values(array_filter(
+    $userObj->getAllAuthors(),
+    fn($a) => (int)$a['approved_count'] > 0
+));
+$authors = array_slice($authors, 0, 4);
+
+$topics = $navCategories;
+usort($topics, fn($a, $b) => (int)$b['post_count'] <=> (int)$a['post_count']);
 
 $pageTitle = 'Home';
 require_once __DIR__ . '/../includes/frontend/header.php';
 ?>
 
-<section class="hero">
-    <div class="container">
-        <div class="hero-panel p-4 p-lg-5">
-            <div class="row align-items-center g-4">
-                <div class="col-lg-7 hero-copy">
-                    <span class="badge-soft mb-3">Multi-author blog system</span>
-                    <h1>Publish better content with a clean, consistent editorial frontend.</h1>
-                    <p class="mt-3">This public interface is built around blog discovery, category browsing, and single-post reading.</p>
-                    <div class="d-flex flex-wrap gap-2 mt-4">
-                        <a href="<?= base_url('frontend/blogs.php') ?>" class="btn btn-accent btn-lg">Browse blogs</a>
-                        <a href="<?= base_url('frontend/search.php') ?>" class="btn btn-outline-soft btn-lg">Search posts</a>
-                    </div>
-                </div>
-                <div class="col-lg-5">
-                    <div class="surface p-3">
-                        <img src="<?= asset('images/hero-banner.png') ?>" alt="Blogger at work" class="hero-img mb-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="text-muted small">Featured reading</div>
-                                <?php if (!empty($featuredPosts)): ?>
-                                    <strong><?= e($featuredPosts[0]['title']) ?></strong>
-                                <?php else: ?>
-                                    <strong>No posts yet</strong>
-                                <?php endif; ?>
-                            </div>
-                            <span class="chip">Latest</span>
-                        </div>
-                        <div class="hero-stats mt-3">
-                            <div class="stat-card">
-                                <div class="stat-num"><?= $totalPosts ?></div>
-                                <div class="stat-label">Posts</div>
-                            </div>
-                            <div class="stat-card">
-                                <div class="stat-num"><?= $totalCategories ?></div>
-                                <div class="stat-label">Categories</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+<?php if (!$lead): ?>
+    <section class="section">
+        <div class="container">
+            <div class="empty">
+                <img src="<?= asset('images/empty-state.svg') ?>" alt="">
+                <h2>No stories yet</h2>
+                <p>Once our editors approve the first article, it will appear here.</p>
+                <a href="<?= base_url('auth/register.php') ?>" class="btn btn-ink">Be the first to write</a>
             </div>
         </div>
-    </div>
-</section>
+    </section>
+<?php else: ?>
 
-<section class="section-pad">
+<!-- ===== Lead story + top stories ===== -->
+<section class="section pt-4 pt-lg-5">
     <div class="container">
-        <div class="section-head d-flex justify-content-between align-items-end mb-3">
-            <div>
-                <h2 class="mb-1">Featured posts</h2>
-                <div class="text-muted">Latest approved content on the homepage.</div>
-            </div>
-            <a href="<?= base_url('frontend/blogs.php') ?>" class="btn btn-outline-soft btn-sm">See all</a>
-        </div>
-
-        <?php if (empty($featuredPosts)): ?>
-            <div class="text-muted text-center py-5">No approved posts yet.</div>
-        <?php else: ?>
-            <div class="post-grid">
-                <?php foreach ($featuredPosts as $post): ?>
-                    <article class="post-card">
-                        <?php if (!empty($post['thumbnail'])): ?>
-                            <img src="<?= asset('uploads/blogs/' . e($post['thumbnail'])) ?>"
-                                 alt="<?= e($post['title']) ?>"
-                                 class="post-thumb mb-3">
-                        <?php else: ?>
-                            <div class="placeholder-thumb mb-3">
-                                <?= e(strtoupper(substr($post['title'], 0, 2))) ?>
-                            </div>
-                        <?php endif; ?>
-
-                        <?php if (!empty($post['category_name'])): ?>
-                            <span class="tag-soft mb-2"><?= e($post['category_name']) ?></span>
-                        <?php endif; ?>
-
-                        <a href="<?= base_url('frontend/singleBlog.php?id=' . $post['id']) ?>"
-                           class="post-title mb-2 d-block text-decoration-none">
-                            <?= e($post['title']) ?>
-                        </a>
-
-                        <div class="post-excerpt">
-                            <?= e($post['excerpt']) ?>
-                        </div>
-
-                        <div class="post-meta mt-3 text-muted small">
-                            <?= date('M d, Y', strtotime($post['created_at'])) ?>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
-    </div>
-</section>
-
-<section class="section-pad pt-0">
-    <div class="container">
-        <div class="section-head d-flex justify-content-between align-items-end mb-3">
-            <div>
-                <h2 class="mb-1">Browse by category</h2>
-                <div class="text-muted">Explore posts by topic.</div>
-            </div>
-        </div>
-
-        <?php if (empty($categories)): ?>
-            <div class="text-muted text-center py-5">No categories yet.</div>
-        <?php else: ?>
-            <div class="category-grid">
-                <?php foreach ($categories as $cat): ?>
-                    <a href="<?= base_url('frontend/category.php?slug=' . e($cat['slug'])) ?>"
-                       class="post-card text-decoration-none">
-                        <strong><?= e($cat['name']) ?></strong>
-                        <div class="post-excerpt mt-2">
-                            <?= $cat['post_count'] ?> <?= $cat['post_count'] === 1 ? 'post' : 'posts' ?>
-                        </div>
+        <div class="row g-4 g-xl-5">
+            <div class="col-lg-8">
+                <?php $leadThumb = post_thumb($lead) ?? asset('images/hero-banner.png'); ?>
+                <article class="lead-story">
+                    <a href="<?= post_url($lead) ?>" class="lead-story-media">
+                        <img src="<?= $leadThumb ?>" alt="<?= e($lead['title']) ?>">
                     </a>
-                <?php endforeach; ?>
+                    <div class="lead-story-body">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <span class="pill pill-accent"><i class="bi bi-star-fill"></i> Featured</span>
+                            <?php if (!empty($lead['category_name'])): ?>
+                                <span class="kicker mb-0"><?= e($lead['category_name']) ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <h1 class="lead-story-title"><a href="<?= post_url($lead) ?>"><?= e($lead['title']) ?></a></h1>
+                        <?php if (!empty($lead['excerpt'])): ?>
+                            <p class="lead-story-excerpt"><?= e($lead['excerpt']) ?></p>
+                        <?php endif; ?>
+                        <div class="byline">
+                            <span class="avatar-initials"><?= e(initials($lead['author_name'] ?? '')) ?></span>
+                            <div>
+                                <a href="<?= base_url('frontend/author.php?id=' . (int)$lead['user_id']) ?>" class="byline-name"><?= e($lead['author_name'] ?? 'Unknown') ?></a>
+                                <div class="meta">
+                                    <span><?= e(post_date($lead['created_at'])) ?></span>
+                                    <span class="meta-dot"></span>
+                                    <span><?= read_time($lead['content'] ?? '') ?> min read</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
             </div>
-        <?php endif; ?>
+
+            <aside class="col-lg-4">
+                <div class="rule-title"><span>Top stories</span></div>
+                <ol class="numbered-list">
+                    <?php foreach ($secondary as $i => $p): ?>
+                        <li>
+                            <span class="numbered-index"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
+                            <div>
+                                <?php if (!empty($p['category_name'])): ?><span class="kicker"><?= e($p['category_name']) ?></span><?php endif; ?>
+                                <h3 class="numbered-title"><a href="<?= post_url($p) ?>"><?= e($p['title']) ?></a></h3>
+                                <div class="meta">
+                                    <span><?= e($p['author_name'] ?? '') ?></span>
+                                    <span class="meta-dot"></span>
+                                    <span><?= read_time($p['content'] ?? '') ?> min</span>
+                                </div>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                    <?php if (empty($secondary)): ?>
+                        <li class="text-body-secondary">More stories coming soon.</li>
+                    <?php endif; ?>
+                </ol>
+                <a href="<?= base_url('frontend/blogs.php') ?>" class="link-arrow mt-2">Browse all <?= $totalPosts ?> stories <i class="bi bi-arrow-right"></i></a>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Topics strip ===== -->
+<?php if (!empty($topics)): ?>
+<section class="topics-strip">
+    <div class="container d-flex align-items-center gap-3">
+        <span class="topics-label">Topics</span>
+        <div class="chip-row">
+            <?php foreach ($topics as $c): ?>
+                <a class="chip" href="<?= base_url('frontend/category.php?slug=' . urlencode($c['slug'])) ?>">
+                    <?= e($c['name']) ?> <span><?= (int)$c['post_count'] ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- ===== Latest ===== -->
+<?php if (!empty($latest)): ?>
+<section class="section">
+    <div class="container">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Fresh off the press</span>
+                <h2>Latest stories</h2>
+            </div>
+            <a href="<?= base_url('frontend/blogs.php') ?>" class="link-arrow">View all <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="grid-posts">
+            <?php foreach ($latest as $post) { include __DIR__ . '/../includes/frontend/post-card.php'; } ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
+<?php endif; ?>
+
+<!-- ===== Writers ===== -->
+<?php if (!empty($authors)): ?>
+<section class="section section-tint">
+    <div class="container">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">The people behind the words</span>
+                <h2>Meet our writers</h2>
+            </div>
+            <a href="<?= base_url('frontend/author.php') ?>" class="link-arrow">All writers <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="grid-authors">
+            <?php foreach ($authors as $a): ?>
+                <a class="author-card" href="<?= base_url('frontend/author.php?id=' . (int)$a['id']) ?>">
+                    <span class="avatar-initials avatar-lg"><?= e(initials($a['name'])) ?></span>
+                    <strong><?= e($a['name']) ?></strong>
+                    <span class="meta"><?= (int)$a['approved_count'] ?> published <?= (int)$a['approved_count'] === 1 ? 'story' : 'stories' ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- ===== CTA ===== -->
+<section class="section">
+    <div class="container">
+        <div class="cta">
+            <div>
+                <span class="eyebrow eyebrow-light">Have something to say?</span>
+                <h2>Share your ideas with readers everywhere.</h2>
+                <p>Create a free author account, draft with our rich editor and publish once an editor approves your story.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="<?= base_url('auth/register.php') ?>" class="btn btn-light btn-lg">Start writing</a>
+                <a href="<?= base_url('frontend/blogs.php') ?>" class="btn btn-outline-light btn-lg">Read stories</a>
+            </div>
+        </div>
     </div>
 </section>
 
