@@ -3,7 +3,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-define('BASE_URL', 'http://localhost:8000');
+// Use whatever domain the site is opened on (localhost:8000 locally, the live domain when hosted).
+// Starts with "//" so the browser keeps the page's own http/https.
+define('BASE_URL', '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8000'));
 
 spl_autoload_register(function ($className) {
     $directories = [
