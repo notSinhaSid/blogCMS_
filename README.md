@@ -4,6 +4,14 @@ A multi-author blog CMS built with PHP and MySQL.
 
 **Live site: [blogprojectcms.freepage.cc](https://blogprojectcms.freepage.cc)**
 
+![BlogCMS homepage](docs/screenshots/home.png)
+
+## Screenshots
+
+| Article page | Dark mode | Mobile |
+| --- | --- | --- |
+| <img src="docs/screenshots/article.png" alt="Article page" width="400"> | <img src="docs/screenshots/dark-mode.png" alt="Blogs page in dark mode" width="400"> | <img src="docs/screenshots/mobile.png" alt="Homepage on mobile" width="200"> |
+
 ## Features
 
 **Readers**
